@@ -1,0 +1,124 @@
+@model ScheduleIndexViewModel
+@{
+    ViewData["Title"] = "Whole-school timetable";
+    var canSchedule = User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.Scheduler);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+        <p class="text-uppercase text-secondary small fw-bold mb-1">Weekly plan</p>
+        <h1 class="h2 mb-1">Whole-school timetable</h1>
+        <p class="text-secondary mb-0">Published schedules are read-only. Work in a draft and publish only after conflicts are resolved.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-controller="ImportExport" asp-action="Export" asp-route-versionId="@Model.Version.Id">Export Excel</a>
+        @if (canSchedule)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="ImportExport" asp-action="Import">Import Excel</a>
+        }
+    </div>
+</div>
+<div class="toolbar-card mb-3">
+    <form asp-action="Index" method="get" class="d-flex flex-wrap align-items-center gap-2">
+        <label for="versionId" class="form-label mb-0 fw-semibold">Version</label>
+        <select id="versionId" name="versionId" class="form-select version-select" onchange="this.form.submit()">
+            @foreach (var version in Model.Versions)
+            {
+                <option value="@version.Id" selected="@(version.Id == Model.Version.Id)">@version.Name — @version.State</option>
+            }
+        </select>
+        <span class="badge state-@Model.Version.State.ToString().ToLowerInvariant()">@Model.Version.State</span>
+        @if (canSchedule && Model.Version.State == VersionState.Draft)
+        {
+            <a class="btn btn-primary ms-auto" asp-action="Create" asp-route-versionId="@Model.Version.Id">Add session</a>
+        }
+    </form>
+    @if (canSchedule && Model.Version.State == VersionState.Draft)
+    {
+        <form asp-action="Publish" method="post" class="d-inline">
+            <input type="hidden" name="id" value="@Model.Version.Id" />
+            <button class="btn btn-success mt-2" type="submit" @(Model.Conflicts.Count > 0 ? "disabled" : null)>Publish draft</button>
+        </form>
+    }
+    @if (canSchedule)
+    {
+        <form asp-action="CreateDraft" method="post" class="d-flex flex-wrap gap-2 align-items-center mt-3">
+            <label for="newVersionName" class="form-label mb-0">New draft</label>
+            <input id="newVersionName" name="name" class="form-control version-name" maxlength="120" placeholder="e.g. Autumn term changes" />
+            <button type="submit" class="btn btn-outline-primary">Create from published version</button>
+        </form>
+    }
+</div>
+
+@if (Model.Conflicts.Count > 0)
+{
+    <section class="alert alert-warning">
+        <h2 class="h5">Needs attention before publishing (@Model.Conflicts.Count)</h2>
+        <ul class="mb-0">
+        @foreach (var conflict in Model.Conflicts)
+        {
+            <li><strong>@conflict.Kind — @conflict.Resource:</strong> @conflict.Message</li>
+        }
+        </ul>
+    </section>
+}
+
+<div class="timetable-table-wrap">
+    <table class="table table-bordered timetable-table align-middle">
+        <thead>
+            <tr><th>Day</th><th>Time</th><th>Lesson / session</th><th>Task</th><th>Pupils / home classes</th><th>Team</th><th>Location</th>@if (canSchedule && Model.Version.State == VersionState.Draft){<th>Actions</th>}</tr>
+        </thead>
+        <tbody>
+        @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
+        {
+            var daySessions = Model.Sessions.Where(x => x.Day == day).OrderBy(x => x.Start).ToList();
+            if (daySessions.Count == 0) { continue; }
+            @foreach (var session in daySessions)
+            {
+                <tr class="@(session.IsPpaReservation ? "ppa-row" : "")">
+                    <td class="day-cell">@day</td>
+                    <td class="time-cell">@session.Start.ToString("HH:mm")–@session.End.ToString("HH:mm")</td>
+                    <td>
+                        <span class="subject-chip" style="--subject-color: @(session.Subject.Colour ?? "#e9ecef")">@session.Subject.Name</span>
+                        @if (session.IsPpaReservation) { <span class="badge text-bg-secondary ms-1">PPA</span> }
+                    </td>
+                    <td>@session.Task</td>
+                    <td>
+                        @if (session.Participants.Count == 0)
+                        {
+                            <span class="text-secondary">—</span>
+                        }
+                        else
+                        {
+                            @foreach (var participant in session.Participants.OrderBy(x => x.Pupil.HomeClass.Name).ThenBy(x => x.Pupil.LastName))
+                            {
+                                <span class="person-chip" style="--class-color: @(participant.Pupil.HomeClass.Colour ?? "#e9ecef")">
+                                    @participant.Pupil.DisplayName <small>@participant.Pupil.HomeClass.Name</small>
+                                </span>
+                            }
+                        }
+                    </td>
+                    <td>
+                        @foreach (var assignment in session.TeamAssignments.OrderBy(x => x.Role))
+                        {
+                            <span class="team-chip">@assignment.TeamMember.Name
+                                @if (assignment.SupportScope is not null) { <small>@assignment.SupportScope @if(assignment.SupportedPupil is not null){<text>— @assignment.SupportedPupil.DisplayName</text>}</small> }
+                            </span>
+                        }
+                    </td>
+                    <td>@(session.Room?.Name ?? "—")</td>
+                    @if (canSchedule && Model.Version.State == VersionState.Draft)
+                    {
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@session.Id">Edit</a>
+                            <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Remove this session from the draft?');">
+                                <input type="hidden" name="id" value="@session.Id" />
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                            </form>
+                        </td>
+                    }
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

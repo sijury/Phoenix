@@ -1,0 +1,73 @@
+@model ImportPreviewViewModel
+@{
+    ViewData["Title"] = "Excel import";
+    var canSchedule = User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.Scheduler);
+}
+<h1 class="h2">Excel import — validate and preview</h1>
+<p class="text-secondary">Only upload a workbook you are authorised to use. No workbook is imported automatically. Macros are not run; imports accept .xlsx or .xlsm and exports are macro-free .xlsx files.</p>
+<p><a asp-action="DownloadTemplate">Download the import template</a></p>
+@if (canSchedule)
+{
+    <section class="card mb-4">
+        <div class="card-body">
+            <form asp-action="Preview" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="All" class="text-danger mb-2"></div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label" for="versionId">Draft timetable</label>
+                        <select id="versionId" name="versionId" class="form-select" required>
+                            <option value="">Choose a draft</option>
+                            @foreach (var version in Model.DraftVersions)
+                            {
+                                <option value="@version.Value" selected="@(Model.VersionId.ToString() == version.Value)">@version.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5"><label class="form-label" for="file">Excel workbook (10 MB max)</label><input id="file" name="file" type="file" class="form-control" accept=".xlsx,.xlsm" required /></div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Validate and preview</button></div>
+                </div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" id="confirmedAuthority" name="confirmedAuthority" value="true" type="checkbox" required @(Model.ConfirmedAuthority ? "checked" : null) />
+                    <label class="form-check-label" for="confirmedAuthority">I confirm I am authorised to import this workbook and the data it contains.</label>
+                </div>
+            </form>
+        </div>
+    </section>
+}
+@if (Model.Errors.Count > 0)
+{
+    <div class="alert alert-danger"><strong>Import needs attention</strong><ul class="mb-0">@foreach (var error in Model.Errors){<li>@error</li>}</ul></div>
+}
+@if (Model.Rows.Count > 0)
+{
+    <section class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Preview (@Model.Rows.Count rows)</h2>
+            @if (Model.Rows.Any(x => x.Errors.Count > 0))
+            {
+                <span class="badge text-bg-danger">Resolve validation/conflicts before import</span>
+            }
+            else if (canSchedule && Model.Token is not null)
+            {
+                <form asp-action="Commit" method="post">
+                    <input type="hidden" name="token" value="@Model.Token" />
+                    <button class="btn btn-success" type="submit">Import into draft</button>
+                </form>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+                <thead><tr><th>Excel row</th><th>Day / time</th><th>Lesson / task</th><th>Room</th><th>Team</th><th>Pupils</th><th>Validation</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.RowNumber</td><td>@row.Day<br />@row.Start–@row.End</td><td>@row.Lesson<br /><small>@row.Task</small></td><td>@row.Room</td><td>@row.Team</td><td>@row.Pupils</td>
+                        <td>@if(row.Errors.Count == 0){<span class="text-success">OK</span>}else{<ul class="text-danger mb-0">@foreach(var error in row.Errors){<li>@error</li>}</ul>}</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

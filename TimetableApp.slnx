@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Timetable.Tests/Timetable.Tests.csproj" />
+  <Project Path="Timetable.Web/Timetable.Web.csproj" />
+</Solution>
