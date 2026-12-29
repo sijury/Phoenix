@@ -1,0 +1,46 @@
+@model SessionInputViewModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Add session" : "Edit session";
+}
+<div class="form-card wide-form">
+    <h1 class="h3">@(Model.Id is null ? "Add session" : "Edit session")</h1>
+    <p class="text-secondary">A timetable session can include multiple pupils. Home class identifies each pupil; it does not determine the teaching room.</p>
+    <form asp-action="@(Model.Id is null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="VersionId" type="hidden" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Day" class="form-label">Day</label><select asp-for="Day" class="form-select"><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option></select></div>
+            <div class="col-md-4"><label asp-for="Start" class="form-label">Start</label><input asp-for="Start" type="time" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="End" class="form-label">End</label><input asp-for="End" type="time" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="SubjectId" class="form-label">Lesson / subject</label><select asp-for="SubjectId" asp-items="Model.Subjects" class="form-select"><option value="">Choose a lesson</option></select></div>
+            <div class="col-md-6"><label asp-for="RoomId" class="form-label">Location / room</label><select asp-for="RoomId" asp-items="Model.Rooms" class="form-select"><option value="">No room selected</option></select></div>
+            <div class="col-12"><label asp-for="Task" class="form-label">Task or lesson notes</label><input asp-for="Task" class="form-control" maxlength="500" /></div>
+            <div class="col-md-6"><label asp-for="TeacherId" class="form-label">Teacher</label><select asp-for="TeacherId" asp-items="Model.Teachers" class="form-select"><option value="">No teacher assigned</option></select></div>
+            <div class="col-md-6">
+                <label asp-for="TeachingAssistantIds" class="form-label">Teaching assistants (select up to two)</label>
+                <select asp-for="TeachingAssistantIds" asp-items="Model.TeachingAssistants" class="form-select" multiple size="4"></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SupportScope" class="form-label">TA support scope</label>
+                <select asp-for="SupportScope" asp-items="Html.GetEnumSelectList<SupportScope>()" class="form-select"></select>
+                <div class="form-text">Class-wide, shared group, or pupil-specific (including 1:1 / 2:1).</div>
+            </div>
+            <div class="col-md-6"><label asp-for="SupportPupilId" class="form-label">Pupil-specific support target (if applicable)</label><select asp-for="SupportPupilId" asp-items="Model.SupportPupils" class="form-select"><option value="">Not pupil-specific</option></select></div>
+            <div class="col-md-6">
+                <label asp-for="PupilIds" class="form-label">Pupils in this session</label>
+                <select asp-for="PupilIds" asp-items="Model.Pupils" class="form-select" multiple size="6"></select>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="IsPpaReservation" class="form-check-input" />
+                    <label asp-for="IsPpaReservation" class="form-check-label">This is protected PPA time (no pupil participants)</label>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Save draft session</button>
+            <a class="btn btn-outline-secondary" asp-action="Index" asp-route-versionId="@Model.VersionId">Cancel</a>
+        </div>
+    </form>
+</div>

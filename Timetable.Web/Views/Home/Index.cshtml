@@ -1,0 +1,41 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-secondary small fw-bold mb-1">Fictional local prototype</p>
+        <h1 class="h2 mb-1">@Model.SchoolName</h1>
+        <p class="text-secondary mb-0">No production system is connected. The sample records are fictional.</p>
+    </div>
+    <a class="btn btn-primary btn-lg" asp-controller="Schedule" asp-action="Index">Open whole-school timetable</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Home classes</span><strong>@Model.ClassCount</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Pupils</span><strong>@Model.PupilCount</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Team members</span><strong>@Model.TeamMemberCount</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Rooms</span><strong>@Model.RoomCount</strong></div></div>
+</div>
+
+<section class="card">
+    <div class="card-header bg-white"><h2 class="h5 mb-0">Timetable versions</h2></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Name</th><th>Status</th><th>Created</th><th>Published</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var version in Model.Versions)
+            {
+                <tr>
+                    <td>@version.Name</td>
+                    <td><span class="badge state-@version.State.ToString().ToLowerInvariant()">@version.State</span></td>
+                    <td>@version.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@(version.PublishedAtUtc?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "—")</td>
+                    <td><a asp-controller="Schedule" asp-action="Index" asp-route-versionId="@version.Id">Open</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

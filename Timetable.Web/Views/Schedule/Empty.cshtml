@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "No timetable";
+}
+<h1 class="h2">No timetable versions yet</h1>
+<p>Start by creating a draft timetable.</p>
+<form asp-action="CreateDraft" method="post">
+    <input type="hidden" name="name" value="Initial draft" />
+    <button class="btn btn-primary" type="submit">Create initial draft</button>
+</form>

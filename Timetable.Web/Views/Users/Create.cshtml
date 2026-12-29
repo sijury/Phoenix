@@ -1,0 +1,24 @@
+@model CreateUserViewModel
+@{
+    ViewData["Title"] = "Add user";
+}
+<div class="form-card">
+    <h1 class="h3">Add user</h1>
+    <p class="text-secondary">Give the user their temporary password through an approved secure channel.</p>
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="mb-3"><label asp-for="FullName" class="form-label">Name</label><input asp-for="FullName" class="form-control" /></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" autocomplete="off" /></div>
+        <div class="mb-3">
+            <label asp-for="Role" class="form-label">Role</label>
+            <select asp-for="Role" class="form-select">
+                <option value="@AppRoles.Scheduler">Scheduler — edit drafts and publish</option>
+                <option value="@AppRoles.Viewer">Viewer — view and export</option>
+                <option value="@AppRoles.Administrator">Administrator — manage users and audit</option>
+            </select>
+        </div>
+        <div class="mb-3"><label asp-for="TemporaryPassword" class="form-label">Temporary password (12+ characters)</label><input asp-for="TemporaryPassword" class="form-control" autocomplete="new-password" /></div>
+        <button class="btn btn-primary" type="submit">Create user</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </form>
+</div>

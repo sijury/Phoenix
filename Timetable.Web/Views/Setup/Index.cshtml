@@ -1,0 +1,75 @@
+@model SchoolSetupViewModel
+@{
+    ViewData["Title"] = "School setup";
+}
+<h1 class="h2">School setup</h1>
+<p class="text-secondary">Manage fictional or locally approved school reference data. Deactivate rather than delete items that are already used by timetable history.</p>
+
+<section class="card mb-4">
+    <div class="card-header bg-white"><h2 class="h5 mb-0">Add a reference record</h2></div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label" for="Kind">Record type</label><select class="form-select" id="Kind" name="Kind"><option value="Class">Home class</option><option value="TeamMember">Team member</option><option value="Pupil">Pupil</option><option value="Room">Room / location</option><option value="Subject">Lesson / subject</option></select></div>
+                <div class="col-md-3"><label class="form-label" for="Name">Name (classes, team, rooms, subjects)</label><input class="form-control" id="Name" name="Name" maxlength="160" /></div>
+                <div class="col-md-2"><label class="form-label" for="FirstName">Pupil first name</label><input class="form-control" id="FirstName" name="FirstName" maxlength="80" /></div>
+                <div class="col-md-2"><label class="form-label" for="LastName">Pupil last name</label><input class="form-control" id="LastName" name="LastName" maxlength="80" /></div>
+                <div class="col-md-2"><label class="form-label" for="HomeClassId">Pupil home class</label><select class="form-select" id="HomeClassId" name="HomeClassId"><option value="">Select</option>@foreach (var item in Model.ClassChoices){<option value="@item.Value">@item.Text</option>}</select></div>
+                <div class="col-md-3"><label class="form-label" for="ClassTeacherId">Class teacher</label><select class="form-select" id="ClassTeacherId" name="ClassTeacherId"><option value="">Not set</option>@foreach (var item in Model.TeacherChoices){<option value="@item.Value">@item.Text</option>}</select></div>
+                <div class="col-md-3"><label class="form-label" for="TeamMemberType">Team role</label><select class="form-select" id="TeamMemberType" name="TeamMemberType"><option value="Teacher">Teacher</option><option value="TeachingAssistant">Teaching Assistant</option></select></div>
+                <div class="col-md-2"><label class="form-label" for="Colour">Highlight colour (#RRGGBB)</label><input class="form-control" id="Colour" name="Colour" placeholder="#D9EAD3" pattern="#[0-9a-fA-F]{6}" /></div>
+                <div class="col-md-2"><label class="form-label" for="RoomType">Room type</label><input class="form-control" id="RoomType" name="RoomType" maxlength="80" placeholder="Specialist" /></div>
+                <div class="col-md-2"><label class="form-label" for="Capacity">Room capacity</label><input class="form-control" id="Capacity" name="Capacity" type="number" min="1" max="200" /></div>
+                <div class="col-md-3 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" id="IsCoverPool" name="IsCoverPool" value="true" type="checkbox" /><label class="form-check-label" for="IsCoverPool">Team Cover pool member</label></div></div>
+                <div class="col-md-3 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" id="AddPartTimeAvailability" name="AddPartTimeAvailability" value="true" type="checkbox" /><label class="form-check-label" for="AddPartTimeAvailability">Add part-time unavailable block</label></div></div>
+                <div class="col-md-2"><label class="form-label" for="AvailabilityDay">Unavailable day</label><select class="form-select" id="AvailabilityDay" name="AvailabilityDay">@foreach (var day in Enum.GetValues<DayOfWeek>()){<option value="@day">@day</option>}</select></div>
+                <div class="col-md-2"><label class="form-label" for="AvailabilityStart">Unavailable from</label><input class="form-control" id="AvailabilityStart" name="AvailabilityStart" type="time" value="13:00" /></div>
+                <div class="col-md-2"><label class="form-label" for="AvailabilityEnd">Unavailable to</label><input class="form-control" id="AvailabilityEnd" name="AvailabilityEnd" type="time" value="15:00" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">Add record</button>
+        </form>
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <section class="card h-100">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Home classes</h2></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Class</th><th>Class teacher</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var item in Model.Classes){<tr><td><span class="person-chip" style="--class-color:@(item.Colour ?? "#e9ecef")">@item.Name</span></td><td>@item.ClassTeacher?.Name</td><td>@(item.IsActive ? "Active" : "Inactive")</td><td>@if(item.IsActive){<form asp-action="Deactivate" method="post"><input type="hidden" name="kind" value="Class" /><input type="hidden" name="id" value="@item.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">Deactivate</button></form>}</td></tr>}
+            </tbody></table></div>
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="card h-100">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Team members</h2></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Name</th><th>Role</th><th>Pool</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var item in Model.TeamMembers){<tr><td>@item.Name</td><td>@item.Type</td><td>@(item.IsCoverPool ? "Team Cover" : "—")</td><td>@(item.IsActive ? "Active" : "Inactive")</td><td>@if(item.IsActive){<form asp-action="Deactivate" method="post"><input type="hidden" name="kind" value="TeamMember" /><input type="hidden" name="id" value="@item.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">Deactivate</button></form>}</td></tr>}
+            </tbody></table></div>
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="card h-100">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Pupils</h2></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Pupil</th><th>Home class</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var item in Model.Pupils){<tr><td>@item.DisplayName</td><td>@item.HomeClass.Name</td><td>@(item.IsActive ? "Active" : "Inactive")</td><td>@if(item.IsActive){<form asp-action="Deactivate" method="post"><input type="hidden" name="kind" value="Pupil" /><input type="hidden" name="id" value="@item.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">Deactivate</button></form>}</td></tr>}
+            </tbody></table></div>
+        </section>
+    </div>
+    <div class="col-xl-6">
+        <section class="card h-100">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Rooms / locations</h2></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Room</th><th>Type</th><th>Capacity</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var item in Model.Rooms){<tr><td>@item.Name</td><td>@item.Type</td><td>@item.Capacity</td><td>@(item.IsActive ? "Active" : "Inactive")</td><td>@if(item.IsActive){<form asp-action="Deactivate" method="post"><input type="hidden" name="kind" value="Room" /><input type="hidden" name="id" value="@item.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">Deactivate</button></form>}</td></tr>}
+            </tbody></table></div>
+        </section>
+    </div>
+    <div class="col-12">
+        <section class="card">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Lessons / subjects</h2></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Lesson</th><th>Color</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var item in Model.Subjects){<tr><td><span class="subject-chip" style="--subject-color:@(item.Colour ?? "#e9ecef")">@item.Name</span></td><td>@item.Colour</td><td>@(item.IsActive ? "Active" : "Inactive")</td><td>@if(item.IsActive){<form asp-action="Deactivate" method="post"><input type="hidden" name="kind" value="Subject" /><input type="hidden" name="id" value="@item.Id" /><button class="btn btn-sm btn-outline-secondary" type="submit">Deactivate</button></form>}</td></tr>}
+            </tbody></table></div>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,19 @@
+@model IReadOnlyList<AuditLogEntry>
+@{
+    ViewData["Title"] = "Audit history";
+}
+<h1 class="h2">Audit history</h1>
+<p class="text-secondary">Latest 250 recorded changes for this school.</p>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+            <tbody>
+            @foreach (var entry in Model)
+            {
+                <tr><td>@entry.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@entry.Actor</td><td>@entry.Action</td><td>@entry.EntityType @entry.EntityId</td><td><code class="audit-json">@entry.DetailsJson</code></td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

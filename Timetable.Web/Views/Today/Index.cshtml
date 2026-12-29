@@ -1,0 +1,87 @@
+@model TodayViewModel
+@{
+    ViewData["Title"] = "Today timetable";
+    var canSchedule = User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.Scheduler);
+}
+<div class="mb-3">
+    <p class="text-uppercase text-secondary small fw-bold mb-1">Daily operational changes</p>
+    <h1 class="h2">Today timetable</h1>
+    <p class="text-secondary">Temporary absence and cover entries apply only to this date. They never rewrite the published week.</p>
+</div>
+<form asp-action="Index" method="get" class="toolbar-card mb-3 d-flex align-items-center gap-2">
+    <label for="date" class="form-label mb-0 fw-semibold">Date</label>
+    <input id="date" name="date" type="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control date-input" />
+    <button class="btn btn-outline-primary" type="submit">Show day</button>
+</form>
+@if (Model.Sessions.Count == 0)
+{
+    <div class="alert alert-info">No sessions are scheduled for @Model.Date.ToString("dddd"). Select another date or add sessions to a draft.</div>
+}
+else
+{
+    <div class="timetable-table-wrap mb-4">
+        <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th>Time</th><th>Session</th><th>Home class / pupils</th><th>Planned team</th><th>Today team</th><th>Location</th><th>Daily status</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Sessions)
+            {
+                <tr class="@(row.Session.IsPpaReservation ? "ppa-row" : "")">
+                    <td class="text-nowrap">@row.Session.Start.ToString("HH:mm")–@row.Session.End.ToString("HH:mm")</td>
+                    <td><span class="subject-chip" style="--subject-color:@(row.Session.Subject.Colour ?? "#e9ecef")">@row.Session.Subject.Name</span><div class="small text-secondary">@row.Session.Task</div></td>
+                    <td>@string.Join(", ", row.Session.Participants.Select(x => $"{x.Pupil.DisplayName} ({x.Pupil.HomeClass.Name})"))</td>
+                    <td>@string.Join(", ", row.Session.TeamAssignments.Select(x => x.TeamMember.Name))</td>
+                    <td>@row.EffectiveTeam</td>
+                    <td>@(row.Session.Room?.Name ?? "—")</td>
+                    <td>
+                        <span class="badge @(row.Status == "As planned" || row.Status == "PPA reserved" ? "text-bg-success" : "text-bg-warning")">@row.Status</span>
+                        @if (!string.IsNullOrWhiteSpace(row.PupilAbsences)) { <div class="small text-danger">Absent: @row.PupilAbsences</div> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (canSchedule)
+{
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="card h-100">
+                <div class="card-header bg-white"><h2 class="h5 mb-0">Record a temporary change</h2></div>
+                <div class="card-body">
+                    <form asp-action="AddOverride" method="post">
+                        <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label" for="kind">Change type</label><select id="kind" name="model.Kind" class="form-select"><option value="TeamMemberAbsent">Staff absence</option><option value="CoverAssignment">Cover for an absent staff member</option><option value="PupilAbsent">Pupil absence</option></select></div>
+                            <div class="col-md-6"><label class="form-label" for="teamMember">Team member</label><select id="teamMember" name="model.TeamMemberId" class="form-select"><option value="">Select</option>@foreach (var member in Model.TeamMembers){<option value="@member.Id">@member.Name</option>}</select></div>
+                            <div class="col-md-6"><label class="form-label" for="coverMember">Team Cover pool person</label><select id="coverMember" name="model.CoverTeamMemberId" class="form-select"><option value="">Select</option>@foreach (var member in Model.CoverPool){<option value="@member.Id">@member.Name</option>}</select></div>
+                            <div class="col-md-6"><label class="form-label" for="session">Affected session (cover only)</label><select id="session" name="model.SessionId" class="form-select"><option value="">Select</option>@foreach (var row in Model.Sessions){<option value="@row.Session.Id">@row.Session.Start.ToString("HH:mm") @row.Session.Subject.Name — @string.Join(", ", row.Session.Participants.Select(p => p.Pupil.DisplayName))</option>}</select></div>
+                            <div class="col-md-6"><label class="form-label" for="pupil">Pupil (absence only)</label><select id="pupil" name="model.PupilId" class="form-select"><option value="">Select</option>@foreach (var pupil in Model.Pupils){<option value="@pupil.Id">@pupil.DisplayName</option>}</select></div>
+                            <div class="col-md-6"><label class="form-label" for="note">Note</label><input id="note" name="model.Note" maxlength="300" class="form-control" /></div>
+                        </div>
+                        <button class="btn btn-primary mt-3" type="submit">Save for this date</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="card h-100">
+                <div class="card-header bg-white"><h2 class="h5 mb-0">Recorded changes</h2></div>
+                <div class="list-group list-group-flush">
+                    @if (Model.Overrides.Count == 0) { <div class="list-group-item text-secondary">No temporary changes recorded.</div> }
+                    @foreach (var item in Model.Overrides)
+                    {
+                        <div class="list-group-item d-flex justify-content-between gap-2">
+                            <span>@item.Kind — @item.Note</span>
+                            <form asp-action="RemoveOverride" method="post">
+                                <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+}

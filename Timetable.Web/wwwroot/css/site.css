@@ -1,0 +1,87 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  background: #f5f7fa;
+  color: #1d2b3a;
+  margin-bottom: 2rem;
+}
+
+.metric-card, .toolbar-card, .form-card {
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: .65rem;
+  padding: 1rem 1.15rem;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  min-height: 100px;
+}
+
+.metric-card span { color: #64748b; font-size: .9rem; }
+.metric-card strong { color: #17365d; font-size: 1.8rem; }
+.auth-card, .form-card { margin: 3rem auto; max-width: 500px; }
+.wide-form { max-width: 1000px; margin-top: 1rem; }
+.version-select { max-width: 380px; }
+.version-name { max-width: 360px; }
+.date-input { max-width: 190px; }
+.timetable-table-wrap { overflow-x: auto; border-radius: .6rem; }
+.timetable-table { min-width: 1150px; background: #fff; }
+.timetable-table th { background: #edf2f7; color: #17365d; white-space: nowrap; }
+.timetable-table td { min-width: 105px; }
+.timetable-table .time-cell { white-space: nowrap; font-weight: 600; }
+.timetable-table .day-cell { color: #17365d; font-weight: 700; }
+.subject-chip, .person-chip, .team-chip {
+  border-radius: .35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin: .12rem;
+  padding: .25rem .45rem;
+}
+.subject-chip { background: var(--subject-color); font-weight: 700; }
+.person-chip { background: var(--class-color); }
+.person-chip small, .team-chip small { color: #526170; font-size: .72rem; }
+.team-chip { background: #eef2f6; }
+.ppa-row { background: #f6f1fc; }
+.state-draft { background: #fff1c2; color: #614d00; }
+.state-published { background: #d7f0df; color: #14532d; }
+.state-archived { background: #e2e8f0; color: #334155; }
+.audit-json { display: block; max-width: 440px; overflow-wrap: anywhere; white-space: normal; }
+.form-label { font-weight: 600; }
+.card { border-color: #dfe5ec; border-radius: .65rem; }
+.card-header { border-bottom-color: #e8edf2; }
+
+@media (min-width: 1200px) {
+  .timetable-table td:nth-child(4) { min-width: 260px; }
+  .timetable-table td:nth-child(5) { min-width: 220px; }
+  .timetable-table td:nth-child(6) { min-width: 200px; }
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
